@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FrameForge AI · GLM-5.2 × HyperFrames</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">◆</span>
+        <div>
+          <h1>FrameForge<span class="ai">AI</span></h1>
+          <p class="tagline">Describe a video → GLM-5.2 writes HTML → HyperFrames renders MP4</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge">model: {{ model }}</span>
+        <span class="badge {{ 'ok' if ffmpeg else 'warn' }}">
+          {{ 'ffmpeg ready' if ffmpeg else 'ffmpeg missing' }}
+        </span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel controls">
+        <label class="field">
+          <span>Describe your video</span>
+          <textarea id="brief" rows="6" placeholder="e.g. A 12-second product launch intro for an app called Nimbus. Dark gradient background, the word NIMBUS scales in with a glow, tagline 'Sync everything' fades up, then a pill-shaped CTA button slides in."></textarea>
+        </label>
+
+        <div class="row">
+          <label class="field">
+            <span>Duration (s)</span>
+            <input id="duration" type="number" min="3" max="60" value="10" />
+          </label>
+          <label class="field">
+            <span>Aspect</span>
+            <select id="aspect">
+              <option value="landscape">Landscape 16:9</option>
+              <option value="portrait">Portrait 9:16</option>
+              <option value="square">Square 1:1</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="examples">
+          <span class="examples-label">Try:</span>
+          <button class="chip" data-prompt="A 10-second kinetic typography intro for a podcast called 'Signal & Noise'. Bold white words pop onto a deep navy background one after another in sync, finishing with the show name and a glowing underline.">Podcast intro</button>
+          <button class="chip" data-prompt="A 12-second animated bar chart race showing quarterly revenue for Q1-Q4 growing from low to high, with a title 'Revenue 2026' and clean modern styling on a light background.">Chart animation</button>
+          <button class="chip" data-prompt="A 8-second sleek feature announcement: a soft purple-to-blue gradient, a headline 'Introducing Live Sync' that fades and scales in, three feature pills sliding up in sequence, ending with a button.">Feature launch</button>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="fast" />
+          <span>Fast mode <small>(skip GLM-5.2 reasoning — quicker, lower effort)</small></span>
+        </label>
+
+        <div class="research-row">
+          <label class="toggle {{ '' if tavily else 'disabled' }}">
+            <input type="checkbox" id="research" {{ '' if tavily else 'disabled' }} />
+            <span>Ground with web search <small>({{ 'Tavily — pull real, current facts' if tavily else 'set TAVILY_API_KEY to enable' }})</small></span>
+          </label>
+          {% if tavily %}<button id="previewResearch" class="btn tiny ghost" type="button">Preview</button>{% endif %}
+        </div>
+
+        <button id="generate" class="btn primary">
+          <span class="btn-label">Generate composition</span>
+        </button>
+
+        <div id="sources" class="sources" hidden></div>
+
+        <div class="render-controls" id="renderControls" hidden>
+          <div class="divider"></div>
+          <div class="row">
+            <label class="field">
+              <span>Quality</span>
+              <select id="quality">
+                <option value="draft">Draft (fast)</option>
+                <option value="standard" selected>Standard</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>FPS</span>
+              <select id="fps">
+                <option value="24">24</option>
+                <option value="30" selected>30</option>
+                <option value="60">60</option>
+              </select>
+            </label>
+          </div>
+          <button id="render" class="btn secondary">Render to MP4</button>
+          <p class="hint">Rendering runs HyperFrames + headless Chrome locally. First render downloads Chrome and can take a minute.</p>
+        </div>
+
+        <div id="usage" class="usage"></div>
+      </section>
+
+      <section class="panel stage">
+        <div class="stage-tabs">
+          <button class="tab active" data-tab="preview">Preview</button>
+          <button class="tab" data-tab="code">HTML</button>
+          <button class="tab" data-tab="video" id="videoTab" hidden>Video</button>
+        </div>
+
+        <div class="stage-body">
+          <div id="status" class="status idle">Describe a video and hit <b>Generate</b> to begin.</div>
+
+          <div class="view" data-view="preview" hidden>
+            <div class="preview-wrap" id="previewWrap">
+              <iframe id="previewFrame" title="composition preview"></iframe>
+            </div>
+          </div>
+
+          <div class="view" data-view="code" hidden>
+            <textarea id="code" spellcheck="false"></textarea>
+            <div class="code-actions">
+              <button id="saveCode" class="btn tiny">Save edits</button>
+              <button id="copyCode" class="btn tiny ghost">Copy</button>
+            </div>
+          </div>
+
+          <div class="view" data-view="video" hidden>
+            <video id="resultVideo" controls></video>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>
